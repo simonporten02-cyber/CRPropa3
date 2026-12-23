@@ -130,7 +130,7 @@ class ICSSecondariesEnergyDistribution {
 		// draw random energy for the up-scattered photon Ep(Ee, s)
 		double sample(double Ee, double s) {
 			size_t idx = std::lower_bound(s_values.begin(), s_values.end(), s) - s_values.begin();
-			std::vector<double> s0 = data[idx];
+			const std::vector<double> &s0 = data[idx];
 			Random &random = Random::instance();
 			size_t j = random.randBin(s0) + 1; // draw random bin (upper bin boundary returned)
 			double beta = (s - s_min) / (s + s_min);
@@ -154,11 +154,11 @@ void EMInverseComptonScattering::performInteraction(Candidate *candidate) const 
 	
 	Vector3d position = candidate->current.getPosition();
 	
-	std::vector<double> tabE;
-	std::vector<double> tabs;
-	std::vector<std::vector<double>> tabCDF;
-	
-	this->interactionRates->loadPerformInteractionTabs(position, tabE, tabs, tabCDF);
+	// only reference the tables, copying them for every interaction is very expensive
+	const InteractionTabs tables = this->interactionRates->getInteractionTabs(position);
+	const std::vector<double> &tabE = *tables.E;
+	const std::vector<double> &tabs = *tables.s;
+	const std::vector<std::vector<double>> &tabCDF = *tables.CDF;
 	
 	if (E < tabE.front() or E > tabE.back())
 		return;

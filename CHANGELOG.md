@@ -5,11 +5,13 @@
 * Fixed solving issues when attempting to install `matplotlib==3.11.0`, `python==3.14.6`, and `crpropa==3.3` together 
 * Fixed taskedSecondary parameter growing larger than number of scheduled secondaries
 * Fixed HepPID rejecting dyon IDs whose electric charge is a multiple of 10 (which got charge 0); pure magnetic monopoles (4110000) are now accepted. (fixes issue [#597])
+* Fixed electromagnetic interactions copying the complete interaction rate tables for every interaction, which slowed down simulations of electromagnetic cascades considerably
 
 ### New features:
 * Added `UF26Field`, the random Galactic magnetic field models expDisk and ringDisk of Unger & Farrar (arXiv:2608.21293), scaling a user-supplied turbulent field to the model's rms strength
 
 ### Interface changes:
+* `InteractionRates::loadPerformInteractionTabs` is replaced by `InteractionRates::getInteractionTabs`, which returns pointers to the tables instead of copying them
 
 ### Features that are deprecated and will be removed after this release
 

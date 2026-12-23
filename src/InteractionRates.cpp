@@ -25,10 +25,8 @@ double InteractionRatesHomogeneous::getProcessRate(const double E, const Vector3
 	return interpolate(E, this->tabEnergy, this->tabRate);
 }
 
-void InteractionRatesHomogeneous::loadPerformInteractionTabs(const Vector3d &position, std::vector<double> &tabE, std::vector<double> &tabs, std::vector<std::vector<double>> &tabCDF) const {
-	tabE = this->getTabulatedE();
-	tabs = this->getTabulateds();
-	tabCDF = this->getTabulatedCDF();
+InteractionTabs InteractionRatesHomogeneous::getInteractionTabs(const Vector3d &position) const {
+	return {&this->tabE, &this->tabs, &this->tabCDF};
 }
 
 void InteractionRatesHomogeneous::setTabulatedEnergy(std::vector<double>& tabEnergy) {
@@ -173,20 +171,15 @@ std::vector<std::vector<double>> InteractionRatesPositionDependent::getClosestCD
 }
 
 double InteractionRatesPositionDependent::getProcessRate(const double E, const Vector3d &position) const {
-	std::vector<double> tabRate = this->getClosestRate(position);
+	// called in every step: access the table directly, getClosestRate would copy it
+	int iMin = findClosestGridPoint(position);
 	// compute the interaction rate for the given candidate energy, E
-	return interpolate(E, this->tabEnergy, tabRate);
+	return interpolate(E, this->tabEnergy, this->tabRate[iMin]);
 }
 
-void InteractionRatesPositionDependent::loadPerformInteractionTabs(const Vector3d &position, std::vector<double> &tabE, std::vector<double> &tabs, std::vector<std::vector<double>> &tabCDF) const {
-	
-	std::vector<double> E = this->getTabulatedE();
-	std::vector<double> s = this->getClosests(position);
-	std::vector<std::vector<double>> CDF = this->getClosestCDF(position);
-	
-	tabE = E;
-	tabs = s;
-	tabCDF = CDF;
+InteractionTabs InteractionRatesPositionDependent::getInteractionTabs(const Vector3d &position) const {
+	int iMin = findClosestGridPoint(position);
+	return {&this->tabE, &this->tabs[iMin], &this->tabCDF[iMin]};
 }
 
 void InteractionRatesPositionDependent::setTabulatedEnergy(std::vector<double>& tabEnergy) {

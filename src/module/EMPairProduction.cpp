@@ -128,7 +128,7 @@ public:
 		if (idx > data.size())
 			return NAN;
 		
-		std::vector<double> s0 = data[idx];
+		const std::vector<double> &s0 = data[idx];
 		
 		// draw random bin
 		Random &random = Random::instance();
@@ -165,11 +165,11 @@ void EMPairProduction::performInteraction(Candidate *candidate) const {
 	if (not haveElectrons)
 		return;
 	
-	std::vector<double> tabE;
-	std::vector<double> tabs;
-	std::vector<std::vector<double>> tabCDF;
-	
-	this->interactionRates->loadPerformInteractionTabs(position, tabE, tabs, tabCDF);
+	// only reference the tables, copying them for every interaction is very expensive
+	const InteractionTabs tables = this->interactionRates->getInteractionTabs(position);
+	const std::vector<double> &tabE = *tables.E;
+	const std::vector<double> &tabs = *tables.s;
+	const std::vector<std::vector<double>> &tabCDF = *tables.CDF;
 	
 	// check if in tabulated energy range
 	if (E < tabE.front() or (E > tabE.back())) {		

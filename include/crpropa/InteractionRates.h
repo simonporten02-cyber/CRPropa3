@@ -46,18 +46,30 @@ using KDTree = nanoflann::KDTreeSingleIndexAdaptor<
 */
 
 /**
+ @struct InteractionTabs
+ @brief Read-only view on the tables needed to sample an interaction.
+
+ The pointers refer to the tables stored in the InteractionRates object, nothing is copied.
+ They are valid as long as that object exists and its tables are not replaced (init*, setTabulated*).
+ */
+struct InteractionTabs {
+	const std::vector<double> *E = nullptr; //!< tabulated energies in [J]
+	const std::vector<double> *s = nullptr; //!< tabulated s_kin = s - m^2 in [J**2]
+	const std::vector<std::vector<double>> *CDF = nullptr; //!< cumulative interaction rate CDF(E, s_kin)
+};
+
+/**
  @class Interaction Rates
  @brief Abstract base class for photon fields interaction rates.
  */
 class InteractionRates: public Referenced {
 public:
 	virtual double getProcessRate(const double E, const Vector3d &position) const = 0;
-	virtual void loadPerformInteractionTabs(
-		const Vector3d &position, 
-		std::vector<double> &tabE, 
-		std::vector<double> &tabs, 
-		std::vector<std::vector<double>> &tabCDF
-	) const = 0;
+	/** Returns a view on the tables needed to sample an interaction at the given position.
+	 * This is called for every single interaction, so implementations must not copy the tables.
+	 * @param position  Position of the interaction
+	 */
+	virtual InteractionTabs getInteractionTabs(const Vector3d &position) const = 0;
 	
 	std::string getRatesName() const {
 		return this->ratesName;
@@ -117,19 +129,10 @@ class InteractionRatesHomogeneous: public InteractionRates {
 	 * @param position  Position is never used here
 	 */
 	double getProcessRate(const double E, const Vector3d &position = Vector3d(0,0,0)) const;
-	/** Loads tabE, tabs and tabCDF
-	 * Alternatively you could use getTabulated*() functions directly here since nothing is position dependend here
+	/** Returns a view on tabE, tabs and tabCDF without copying them
 	 * @param position  Position is not used here
-	 * @param tabE  Vector to save tabulated energies to
-	 * @param tabs  Vector to save tabulated rates to
-	 * @param tabCDF  Vector to save tabulated CDF to
 	 */
-	void loadPerformInteractionTabs(
-		const Vector3d &position, 
-		std::vector<double> &tabE, 
-		std::vector<double> &tabs, 
-		std::vector<std::vector<double>> &tabCDF
-	) const;
+	InteractionTabs getInteractionTabs(const Vector3d &position = Vector3d(0,0,0)) const;
 	
 	void setTabulatedEnergy (std::vector<double>& tabEnergy);
 	void setTabulatedRate (std::vector<double>& tabRate);
@@ -202,19 +205,10 @@ class InteractionRatesPositionDependent: public InteractionRates {
 	 * @param position  Current position of particle
 	 */
 	double getProcessRate(const double E, const Vector3d &position) const;
-	/** Loads tabE, tabs and tabCDF dependend on the position
-	 * Loads the tabulated Energies, rates and CDF dependend on the given position
-	 * @param position  Position to load tab* for
-	 * @param tabE  Vector to save tabulated energies to
-	 * @param tabs  Vector to save tabulated rates to
-	 * @param tabCDF  Vector to save tabulated CDF to
+	/** Returns a view on tabE and on tabs and tabCDF of the closest grid point without copying them
+	 * @param position  Position to get the tables for
 	 */
-	void loadPerformInteractionTabs(
-		const Vector3d &position, 
-		std::vector<double> &tabE, 
-		std::vector<double> &tabs, 
-		std::vector<std::vector<double>> &tabCDF
-	) const;
+	InteractionTabs getInteractionTabs(const Vector3d &position) const;
 	
 	void setTabulatedEnergy (std::vector<double>& tabEnergy);
 	void setTabulatedRate (std::vector<std::vector<double>>& tabRate);
